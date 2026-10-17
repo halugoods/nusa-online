@@ -151,7 +151,6 @@ const DELETED_DEMO_SERIALS = new Set([
 ]);
 
 const DELETED_DEMO_EMAILS = new Set([
-  "djuhairsyams.sd@gmail.com",
   "salon.test@nusa.id",
   "bengkel.test@nusa.id",
   "laundry.test@nusa.id",
