@@ -40,6 +40,8 @@ import BackupRecoveryTab from "./_components/BackupRecoveryTab";
 import DiagnosticTab from "./_components/DiagnosticTab";
 import SupportCenterTab from "./_components/SupportCenterTab";
 import WaGatewayTab from "./_components/WaGatewayTab";
+import TemplatesTab from "./_components/TemplatesTab";
+import StudioMediaTab from "./_components/StudioMediaTab";
 import type { VariantLiveRelease } from "@/app/api/releases/route";
 
 // ─── Types ────────────────────────────────────────────────────────────
@@ -51,6 +53,8 @@ type View =
   | "tutorials"
   | "ai"
   | "ai-billing"
+  | "studio-media"
+  | "templates"
   | "wa-gateway"
   | "sheets"
   | "sounds"
@@ -192,7 +196,7 @@ function DashboardInner() {
   const view: View =
     tabParam === "licenses" || tabParam === "generate" ||
     tabParam === "tutorials" || tabParam === "sounds" ||
-    tabParam === "ai" || tabParam === "ai-billing" || tabParam === "wa-gateway" ||
+    tabParam === "ai" || tabParam === "ai-billing" || tabParam === "studio-media" || tabParam === "templates" || tabParam === "wa-gateway" ||
     tabParam === "sheets" || tabParam === "backup" ||
     tabParam === "diagnostic" || tabParam === "support"
       ? tabParam
@@ -205,6 +209,8 @@ function DashboardInner() {
       {view === "generate" && <GenerateTab />}
       {view === "tutorials" && <TutorialsTab />}
       {view === "ai-billing" && <AiBillingTab />}
+      {view === "studio-media" && <StudioMediaTab />}
+      {view === "templates" && <TemplatesTab />}
       {view === "ai" && <AiTab />}
       {view === "wa-gateway" && <WaGatewayTab />}
       {view === "sheets" && <SpreadsheetsTab />}

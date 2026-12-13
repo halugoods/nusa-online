@@ -30,6 +30,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "AI & Billing QRIS",
     items: [
       { id: "ai-billing", label: "AI Berbayar & QRIS", href: "/dashboard?tab=ai-billing" },
+      { id: "studio-media", label: "Studio Foto & Video AI", href: "/dashboard?tab=studio-media" },
+      { id: "templates", label: "Template Desain HTML", href: "/dashboard?tab=templates" },
       { id: "ai", label: "Provider AI Global", href: "/dashboard?tab=ai" },
     ],
   },
