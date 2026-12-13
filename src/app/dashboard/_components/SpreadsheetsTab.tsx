@@ -324,7 +324,7 @@ export default function SpreadsheetsTab() {
           </summary>
           <ol className="list-decimal ml-5 mt-2 space-y-1">
             <li>
-              Pastikan 2 secret di-set di Supabase:{" "}
+              Pastikan 2 secret di-set di Cloudflare Worker <span className="font-mono">nusa-cloud</span>:{" "}
               <span className="font-mono">GOOGLE_OAUTH_CLIENT_ID</span> +{" "}
               <span className="font-mono">GOOGLE_OAUTH_CLIENT_SECRET</span>{" "}
               (dibuat di Google Cloud Console → APIs &amp; Services → Credentials →{" "}
@@ -336,8 +336,8 @@ export default function SpreadsheetsTab() {
               admin sebagai <b>Test user</b>.
             </li>
             <li>
-              Jalankan migration <span className="font-mono">0021_sheets_oauth.sql</span> di
-              Supabase SQL Editor (tambah kolom oauth di sheets_settings).
+              Pastikan schema D1 <span className="font-mono">sheets_settings</span> dan{" "}
+              <span className="font-mono">sheets_accounts</span> sudah aktif di Cloudflare D1.
             </li>
             <li>
               Kembali ke sini: <b>Login Google</b> → paste kode → <b>Hubungkan</b>.
@@ -371,8 +371,8 @@ export default function SpreadsheetsTab() {
 
         {accounts === null ? (
           <p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg">
-            Tabel multi-akun belum tersedia — jalankan migration{" "}
-            <span className="font-mono">0022_sheets_multiaccount.sql</span> di Supabase SQL Editor dulu.
+            Tabel multi-akun belum tersedia di Cloudflare D1 — jalankan{" "}
+            <span className="font-mono">schema.sql</span> di <span className="font-mono">nusa-cloud</span> dulu.
           </p>
         ) : (
           <div className="space-y-3">

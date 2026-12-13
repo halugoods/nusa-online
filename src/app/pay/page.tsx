@@ -107,12 +107,17 @@ export default function PayPage() {
     }
   }, []);
 
-  const selected = PACKAGES.find((p) => p.id === selectedPackage)!;
+  const selected = PACKAGES.find((p) => p.id === selectedPackage) ?? PACKAGES[0];
+  const tickerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   function clearPoll() {
     if (pollTimer.current) {
       clearInterval(pollTimer.current);
       pollTimer.current = null;
+    }
+    if (tickerRef.current) {
+      clearInterval(tickerRef.current);
+      tickerRef.current = null;
     }
   }
 
@@ -170,18 +175,23 @@ export default function PayPage() {
         return;
       }
 
-      // Show QRIS + start polling
+      // Show QRIS + start polling (simpan raw qrisString agar aman dari XSS tanpa dangerouslySetInnerHTML)
       setTransactionId(data.transactionId);
-      setQrSvg(data.qrCodeSvg);
+      const qrisPayload = String(data.qrisString ?? "").trim();
+      setQrSvg(
+        qrisPayload
+          ? `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrisPayload)}`
+          : "",
+      );
       setTotalAmountFormatted(data.totalFormatted ?? `Rp ${data.totalAmount}`);
       setBaseAmountFormatted(data.baseFormatted ?? `Rp ${data.baseAmount}`);
 
       // Countdown to QRIS expiration (30 min from creation)
       const createdMs = Date.now();
-      const ticker = setInterval(() => {
+      tickerRef.current = setInterval(() => {
         const remaining = QRIS_MAX_LIFETIME_MS - (Date.now() - createdMs);
         if (remaining <= 0) {
-          clearInterval(ticker);
+          clearPoll();
           setError("QRIS telah kedaluwarsa. Silakan buat pembayaran baru.");
           return;
         }
@@ -197,7 +207,6 @@ export default function PayPage() {
           const d = await pollStatus(data.transactionId);
           if (d.success) {
             clearPoll();
-            clearInterval(ticker);
             setLicenseKey(d.key ?? "");
             setExpiresAt(d.expires_at ?? "");
             // Signal success back to the Flutter app via URL scheme
@@ -206,7 +215,6 @@ export default function PayPage() {
             }, 2000);
           } else if (d.status === "EXPIRED") {
             clearPoll();
-            clearInterval(ticker);
             setError("Pembayaran telah kedaluwarsa. Silakan buat ulang.");
           }
         } catch (e: any) {
@@ -221,13 +229,13 @@ export default function PayPage() {
   }
 
   const card =
-    "w-full max-w-md bg-surface rounded-xl shadow-card border border-subtle";
+    "w-full max-w-md bg-surface rounded-xl shadow-card border border-border-subtle";
 
   // ─── Error / product missing state ───────────────────────────
   if (error && !app) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center bg-white rounded-xl shadow-card border border-subtle px-8 py-10 max-w-sm">
+        <div className="text-center bg-white rounded-xl shadow-card border border-border-subtle px-8 py-10 max-w-sm">
           <div className="text-5xl mb-4">😞</div>
           <p className="text-gray-900 text-lg font-semibold mb-2">Oops!</p>
           <p className="text-text-secondary text-sm">{error}</p>
@@ -289,11 +297,12 @@ export default function PayPage() {
             Bayar dengan aplikasi e-wallet / m-banking mana pun
           </p>
 
-          {/* QR code */}
-          <div className="border border-subtle rounded-lg p-3 inline-block mb-4">
-            <div
-              className="w-56 h-56 flex items-center justify-center"
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
+          {/* QR code (rendered safely via <img> without dangerouslySetInnerHTML) */}
+          <div className="border border-border-subtle rounded-lg p-3 inline-block mb-4 bg-white">
+            <img
+              src={qrSvg}
+              alt="QRIS Dinamis NUSA"
+              className="w-56 h-56 object-contain"
             />
           </div>
 

@@ -11,20 +11,14 @@ import {
 } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
 
-const FAV_KEY = "nusa_fav";
-function loadFavs(): number[] {
-  try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; }
+function favKeyFor(storeId?: string): string {
+  return storeId ? `nusa_fav_${storeId}` : "nusa_fav";
 }
-function saveFavs(ids: number[]) {
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(ids)); } catch {}
+function loadFavs(storeId?: string): number[] {
+  try { return JSON.parse(localStorage.getItem(favKeyFor(storeId)) || "[]"); } catch { return []; }
 }
-
-const ORD_KEY = "nusa_ord";
-function loadOrds(): OnlineOrder[] {
-  try { return JSON.parse(localStorage.getItem(ORD_KEY) || "[]"); } catch { return []; }
-}
-function saveOrds(ords: OnlineOrder[]) {
-  try { localStorage.setItem(ORD_KEY, JSON.stringify(ords)); } catch {}
+function saveFavs(ids: number[], storeId?: string) {
+  try { localStorage.setItem(favKeyFor(storeId), JSON.stringify(ids)); } catch {}
 }
 
 // ── Profil tersimpan otomatis (tanpa Google Client ID — pilihan user) ──
@@ -142,12 +136,33 @@ export default function StorePage({ params }: { params: { variant: string; slug:
         if ((b ?? []).length > 0) setBranch((b ?? [])[0].name);
       });
       getPromos(s.store_id).then((pr) => setPromos(pr ?? []));
+      setFavIds(loadFavs(s.store_id));
       // Load member kalau nomor sudah tersimpan
       if (prof.phone) {
         getCustomer(s.store_id, prof.phone).then((c) => setCustomer(c));
       }
     });
   }, [variant, slug]);
+
+  // Live toast pengganti alert() browser yang memblokir
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), 3200);
+  }, []);
+
+  // Debounced refresh data member/poin saat pembeli mengetik no WA di checkout
+  useEffect(() => {
+    if (!store?.store_id) return;
+    const norm = normalizePhoneTo08(custPhone);
+    if (!norm || norm.length < 9) return;
+    const t = setTimeout(() => {
+      getCustomer(store.store_id, norm).then((c) => {
+        if (c) setCustomer(c);
+      }).catch(() => {});
+    }, 450);
+    return () => clearTimeout(t);
+  }, [custPhone, store?.store_id]);
 
   const theme = getStoreTheme(store);
   const isOpen = store?.is_active ?? false;
@@ -187,28 +202,44 @@ export default function StorePage({ params }: { params: { variant: string; slug:
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   const addToCart = (product: OnlineProduct, qtyToAdd = 1, noteToAdd?: string) => {
+    if (!isOpen) {
+      showToast("Maaf, toko sedang tutup sementara.");
+      return;
+    }
+    const masterProd = products.find((p) => p.product_id === product.product_id) ?? product;
+    const maxStock = typeof masterProd.stock === "number" ? masterProd.stock : 9999;
+    if (maxStock <= 0) {
+      showToast(`Stok ${masterProd.name} sedang habis.`);
+      return;
+    }
     setCart((prev) => {
       const ex = prev.find((c) => c.product_id === product.product_id);
       if (ex) {
+        const nextQty = Math.min(maxStock, ex.qty + qtyToAdd);
+        if (nextQty === ex.qty && qtyToAdd > 0) {
+          showToast(`Maksimal stok tersedia untuk ${masterProd.name}: ${maxStock}`);
+          return prev;
+        }
         return prev.map((c) =>
           c.product_id === product.product_id
             ? {
                 ...c,
-                qty: c.qty + qtyToAdd,
-                subtotal: (c.qty + qtyToAdd) * c.price,
+                qty: nextQty,
+                subtotal: nextQty * c.price,
                 notes: noteToAdd !== undefined ? noteToAdd : c.notes,
               }
             : c,
         );
       }
+      const initialQty = Math.min(maxStock, qtyToAdd);
       return [
         ...prev,
         {
           product_id: product.product_id,
           name: product.name,
-          qty: qtyToAdd,
+          qty: initialQty,
           price: product.price,
-          subtotal: product.price * qtyToAdd,
+          subtotal: product.price * initialQty,
           notes: noteToAdd,
         },
       ];
@@ -234,10 +265,10 @@ export default function StorePage({ params }: { params: { variant: string; slug:
   const toggleFav = useCallback((pid: number) => {
     setFavIds((prev) => {
       const next = prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid];
-      saveFavs(next);
+      saveFavs(next, store?.store_id);
       return next;
     });
-  }, []);
+  }, [store?.store_id]);
 
   /* ── promo validation (quota, periode, minSpend, limitPerUser) ── */
   const applyPromo = (code: string) => {
@@ -285,18 +316,20 @@ export default function StorePage({ params }: { params: { variant: string; slug:
     ? Math.floor((cartTotal - promoDiscount - pointsDiscount) * tierPercent / 100)
     : 0;
 
-  /* ── delivery ongkir ── */
-  const deliveryFee = orderType === "Delivery" ? (store?.delivery_fee ?? 0) : 0;
+  /* ── delivery ongkir (mendukung Delivery / Antar / Kurir) ── */
+  const isDeliveryType = /delivery|antar|kurir/i.test(orderType || "");
+  const deliveryFee = isDeliveryType ? (store?.delivery_fee ?? 0) : 0;
   const handlingFee = payment?.handling_fee ?? 0;
   const grandTotal = Math.max(0, cartTotal - promoDiscount - pointsDiscount - tierDiscount + deliveryFee + handlingFee);
 
   /* ── order ── */
   const handleSubmit = async () => {
-    if (!custName.trim()) return alert("Nama wajib diisi");
+    if (!isOpen) return showToast("Maaf, toko sedang tutup sementara.");
+    if (!custName.trim()) return showToast("Nama wajib diisi");
     const normPhone = normalizePhoneTo08(custPhone);
-    if (!normPhone) return alert("Nomor WhatsApp wajib diisi");
-    if (cart.length === 0) return alert("Keranjang kosong");
-    if (branches.length > 0 && !branch) return alert("Pilih cabang dulu");
+    if (!normPhone) return showToast("Nomor WhatsApp wajib diisi");
+    if (cart.length === 0) return showToast("Keranjang masih kosong");
+    if (branches.length > 0 && !branch) return showToast("Pilih cabang terlebih dahulu");
     // Simpan profil otomatis
     saveProfile(custName.trim(), normPhone);
     setSubmitting(true);
@@ -306,12 +339,12 @@ export default function StorePage({ params }: { params: { variant: string; slug:
         customerPhone: normPhone,
         items: cart,
         subtotal: cartTotal,
-        discount: 0,
+        discount: tierDiscount,
         promoCode: promo?.code ?? "",
         handlingFee: handlingFee,
         total: grandTotal,
         paymentMethod: payment?.name ?? "Tunai",
-        pickupTime: orderType === "Delivery" ? (pickupTime === "Segera" ? "Segera (Delivery)" : pickupTime) : pickupTime,
+        pickupTime: isDeliveryType ? (pickupTime === "Segera" ? "Segera (Delivery)" : pickupTime) : pickupTime,
         branch: branches.length > 0 ? branch : "Pusat",
         notes: notes,
         orderType,
@@ -324,22 +357,22 @@ export default function StorePage({ params }: { params: { variant: string; slug:
       setLastInv(res?.invoice ?? "");
       setLastWa(res?.whatsappUrl ?? "");
       clearCart(); setCartOpen(false); setCheckoutView(false); setSuccess(true);
-      if (res?.whatsappUrl) window.open(res.whatsappUrl, "_blank");
     } catch (e: any) {
-      alert("Gagal: " + (e.message ?? "Coba lagi"));
+      showToast("Gagal: " + (e.message ?? "Coba lagi"));
     }
     setSubmitting(false);
   };
 
   /* ── history ── */
-  const searchOrders = async () => {
-    const p = normalizePhoneTo08(histPhone);
-    if (!p) return;
+  const searchOrders = async (overridePhone?: string | unknown) => {
+    const raw = typeof overridePhone === "string" ? overridePhone : histPhone;
+    const p = normalizePhoneTo08(raw);
+    if (!p || !store) return;
     setOrdLoading(true);
     try {
-      const data = await getOrders(store!.store_id, p);
+      const data = await getOrders(store.store_id, p);
       setOrders(data ?? []);
-    } catch { alert("Gagal memuat"); }
+    } catch { showToast("Gagal memuat riwayat pesanan"); }
     setOrdLoading(false);
   };
 
@@ -437,7 +470,7 @@ export default function StorePage({ params }: { params: { variant: string; slug:
             <button onClick={() => { setSuccess(false); setTab("home"); }} className="flex-1 border-[1.5px] border-divider rounded-[14px] py-3.5 text-sm font-semibold text-text-secondary active:bg-background transition-colors">
               Kembali
             </button>
-            <button onClick={() => { setHistPhone(custPhone); setSuccess(false); setTab("history"); }} className="flex-1 text-white rounded-[14px] py-3.5 text-sm font-bold active:opacity-90 active:scale-[0.98] transition-all"
+            <button onClick={() => { setHistPhone(custPhone); setSuccess(false); setTab("history"); searchOrders(custPhone); }} className="flex-1 text-white rounded-[14px] py-3.5 text-sm font-bold active:opacity-90 active:scale-[0.98] transition-all"
               style={{ background: `linear-gradient(135deg, ${theme.primary}, ${theme.dark})` }}>
               Lacak Pesanan
             </button>
@@ -449,6 +482,11 @@ export default function StorePage({ params }: { params: { variant: string; slug:
 
   return (
     <div className="min-h-[100dvh] bg-background pb-24 max-w-[480px] mx-auto" style={cssVars}>
+      {toastMsg && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg">
+          {toastMsg}
+        </div>
+      )}
       {/* ═══════ HEADER (match Flutter StorefrontScreen header) ═══════ */}
       <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-lg border-b border-divider">
         <div className="flex items-start gap-3 px-3 py-3">

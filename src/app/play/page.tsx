@@ -44,7 +44,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Perhitungan laba bersih otomatis pada tiap nota transaksi",
@@ -79,7 +79,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Laba bersih per item menu & transaksi kuliner",
@@ -112,7 +112,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Notifikasi WhatsApp otomatis saat cucian siap diambil",
@@ -144,7 +144,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Rincian jasa montir & sparepart pada nota kasir",
@@ -176,7 +176,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Perhitungan komisi capster & terapis instan",
@@ -208,7 +208,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Peringatan expired date obat otomatis 30-90 hari",
@@ -240,7 +240,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Kalkulator cepat hitung biaya cetak per halaman",
@@ -272,7 +272,7 @@ const NUSA_APPS: AppVariant[] = [
     size: "52 MB",
     ratedAge: "Rating 3+",
     latestVersion: "2.2.57",
-    latestBuild: 164,
+    latestBuild: 180,
     releaseDate: "4 Okt 2026",
     changelog: [
       "Cetak nota tanda terima servis ber-barcode QR",
@@ -533,7 +533,7 @@ function PlayNusaStoreContent() {
                   PT Halu Goods Indonesia
                 </p>
                 <p className="text-xs text-[#5F6368] mt-0.5">
-                  Berisi iklan · Pembelian dalam aplikasi
+                  Tanpa Iklan · Pembelian dalam aplikasi
                 </p>
 
                 {/* Rating & Stats Bar (Exact Play Store 4 Column) */}
@@ -664,7 +664,7 @@ function PlayNusaStoreContent() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[#01875f] font-bold">🛡️</span>
-                  <span>Bebas biaya langganan bulanan ($0 Cloud Free-tier infrastructure)</span>
+                  <span>Bebas biaya langganan bulanan ($0Gratis biaya server tambahan)</span>
                 </div>
               </div>
             </div>
@@ -682,7 +682,7 @@ function PlayNusaStoreContent() {
                   <div>
                     <h3 className="text-sm font-bold text-[#137333]">Pembaruan Versi Tersedia</h3>
                     <p className="text-xs text-[#202124]">
-                      Aplikasi Anda saat ini (build +{paramBuild}) dapat diperbarui ke rilis terbaru +164.
+                      Aplikasi Anda saat ini (build +{paramBuild}) dapat diperbarui ke rilis terbaru +180.
                     </p>
                   </div>
                 </div>

@@ -69,7 +69,7 @@ export default function ProductCard({
           className="w-full h-full items-center justify-center"
           style={{ display: product.image_url ? "none" : "flex", background: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` }}
         >
-          <span className="text-[28px] font-extrabold text-white tracking-wider select-none">
+          <span className="text-[28px] font-extrabold text-slate-700/80 tracking-wider select-none">
             {initials(product.name)}
           </span>
         </div>

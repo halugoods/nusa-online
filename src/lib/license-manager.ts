@@ -4,8 +4,7 @@
 // POST {WORKER}/api/license-manager/{action} — action di path, body = params.
 // Auth: x-admin-key header saja (worker cek terhadap NUSA_ADMIN_KEY).
 
-const WORKER_URL =
-  process.env.NEXT_PUBLIC_API_BASE ?? "https://nusa-cloud.halugoods-indonesia.workers.dev";
+import { WORKER_URL } from "./api-client";
 
 export type LicenseTier = 'trial' | '1month' | 'lifetime';
 export type LicenseStatus = "Generated" | "Trial" | "Active" | "Cancelled" | "Expired";
@@ -140,22 +139,6 @@ export async function getStats(): Promise<LicenseStats> {
   return data.stats;
 }
 
-const DELETED_DEMO_SERIALS = new Set([
-  "4DM2K992",
-  "F73LJSMN",
-  "DTZAZ5H5",
-  "X3A5TLJS",
-  "KM6RGG7H",
-  "N5RBHS48",
-  "NP97TDCW",
-]);
-
-const DELETED_DEMO_EMAILS = new Set([
-  "salon.test@nusa.id",
-  "bengkel.test@nusa.id",
-  "laundry.test@nusa.id",
-]);
-
 export async function listLicenses(
   page = 0,
   limit = 50,
@@ -164,19 +147,7 @@ export async function listLicenses(
   product?: string,
   tier?: string,
 ): Promise<LicenseListResponse> {
-  const data: LicenseListResponse = await call("list", { page, limit, status, search, product, tier });
-  if (data && Array.isArray(data.licenses)) {
-    const filtered = data.licenses.filter(
-      (l) => !DELETED_DEMO_SERIALS.has(l.serial) && !DELETED_DEMO_EMAILS.has((l.owner_email || "").toLowerCase())
-    );
-    const diff = data.licenses.length - filtered.length;
-    return {
-      ...data,
-      licenses: filtered,
-      total: Math.max(0, (data.total ?? filtered.length) - diff),
-    };
-  }
-  return data;
+  return call("list", { page, limit, status, search, product, tier });
 }
 
 export async function getLicenseDetail(

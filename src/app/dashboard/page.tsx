@@ -3,10 +3,6 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  verifyAdminKey,
-  setAdminKey,
-  clearAdminKey,
-  isAuthenticated,
   getStats,
   listLicenses,
   getLicenseDetail,
@@ -35,26 +31,29 @@ import {
   uploadThumbnail,
   type TutorialRecord,
 } from "@/lib/tutorial-manager";
-import {
-  SOUND_SLOTS,
-  fetchManifest,
-  soundPublicUrl,
-  uploadSound,
-  resetSound,
-  type SoundsManifest,
-} from "@/lib/sound-manager";
 import DashboardShell from "./_components/DashboardShell";
 import NotifikasiTab from "./_components/NotifikasiTab";
 import AiTab from "./_components/AiTab";
+import AiBillingTab from "./_components/AiBillingTab";
 import SpreadsheetsTab from "./_components/SpreadsheetsTab";
 import BackupRecoveryTab from "./_components/BackupRecoveryTab";
 import DiagnosticTab from "./_components/DiagnosticTab";
 import SupportCenterTab from "./_components/SupportCenterTab";
-import NotificationsTab from "./_components/NotificationsTab";
 
 // ─── Types ────────────────────────────────────────────────────────────
 
-type View = "overview" | "licenses" | "generate" | "tutorials" | "ai" | "sheets" | "sounds" | "backup" | "diagnostic" | "support" | "notifications";
+type View =
+  | "overview"
+  | "licenses"
+  | "generate"
+  | "tutorials"
+  | "ai"
+  | "ai-billing"
+  | "sheets"
+  | "sounds"
+  | "backup"
+  | "diagnostic"
+  | "support";
 
 // ─── Helpers ──────────────────────────────────────────────────────────
 
@@ -190,8 +189,8 @@ function DashboardInner() {
   const view: View =
     tabParam === "licenses" || tabParam === "generate" ||
     tabParam === "tutorials" || tabParam === "sounds" ||
-    tabParam === "ai" || tabParam === "sheets" || tabParam === "backup" ||
-    tabParam === "diagnostic" || tabParam === "support" || tabParam === "notifications"
+    tabParam === "ai" || tabParam === "ai-billing" || tabParam === "sheets" ||
+    tabParam === "backup" || tabParam === "diagnostic" || tabParam === "support"
       ? tabParam
       : "overview";
 
@@ -201,13 +200,13 @@ function DashboardInner() {
       {view === "licenses" && <LicensesTab />}
       {view === "generate" && <GenerateTab />}
       {view === "tutorials" && <TutorialsTab />}
+      {view === "ai-billing" && <AiBillingTab />}
       {view === "ai" && <AiTab />}
       {view === "sheets" && <SpreadsheetsTab />}
       {view === "sounds" && <NotifikasiTab />}
       {view === "backup" && <BackupRecoveryTab />}
       {view === "diagnostic" && <DiagnosticTab />}
       {view === "support" && <SupportCenterTab />}
-      {view === "notifications" && <NotificationsTab />}
     </DashboardShell>
   );
 }

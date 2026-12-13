@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   getUserDetail,
   getUserNus1,
@@ -12,7 +13,30 @@ import {
   type UserDetail,
   type UserNus1,
 } from "@/lib/export_backup";
-import BackupViewer from "@/components/backup-viewer/BackupViewer";
+import { listLicenses, PRODUCTS } from "@/lib/license-manager";
+
+// Lazy-load sql.js BackupViewer agar 652 KB WASM tidak dibundle ke halaman utama /dashboard
+const BackupViewer = dynamic(
+  () => import("@/components/backup-viewer/BackupViewer"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-6 text-center text-xs text-gray-400">
+        Memuat Backup Viewer...
+      </div>
+    ),
+  },
+);
+
+/** Chunked Uint8Array -> base64 (mencegah stack overflow pada file .nus1 > 65 KB) */
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 interface UserRow {
   email: string;
@@ -45,39 +69,25 @@ export default function BackupRecoveryTab() {
   const [d1Loading, setD1Loading] = useState(false);
   const [d1Status, setD1Status] = useState("");
 
-  // ── Load all users from D1 (via export endpoint) ────────────────────
+  // ── Load paginated users (Hemat D1 Quota — TIDAK dump seluruh tabel D1!) ──
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE ?? "https://nusa-cloud.halugoods-indonesia.workers.dev"}/api/export/d1`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-admin-key": localStorage.getItem("nusa_admin_key") ?? "" },
-          body: JSON.stringify({}),
-        }
-      );
-      const data = await res.json();
-      const licenses: any[] = data.tables?.licenses ?? [];
-      const activations: any[] = data.tables?.activations ?? [];
-
-      const rows: UserRow[] = licenses.map((lic) => {
-        const licActivations = activations.filter((a) => a.license_id === lic.id);
-        return {
-          email: lic.owner_email ?? "—",
-          googleUserId: lic.google_user_id ?? "—",
-          product: lic.product ?? "—",
-          licenseKey: lic.key ?? "—",
-          licenseStatus: lic.status ?? "—",
-          tier: lic.tier ?? "lifetime",
-          backupExists: false, // will be updated
-          backupSize: 0,
-          activations: licActivations.length,
-          createdAt: lic.created_at ?? "",
-        };
-      });
+      const res = await listLicenses(0, 100);
+      const rows: UserRow[] = (res.licenses ?? []).map((lic) => ({
+        email: lic.owner_email ?? "—",
+        googleUserId: lic.google_user_id ?? "—",
+        product: lic.product ?? "—",
+        licenseKey: lic.key ?? "—",
+        licenseStatus: lic.status ?? "—",
+        tier: lic.tier ?? "lifetime",
+        backupExists: false,
+        backupSize: 0,
+        activations: lic.activation_count ?? 0,
+        createdAt: lic.created_at ?? "",
+      }));
 
       setUsers(rows);
       setFilteredUsers(rows);
@@ -325,17 +335,6 @@ export default function BackupRecoveryTab() {
 // ─── Self-Service Restore ──────────────────────────────────────────────
 // Upload .nus1 → parse → encrypt → upload ke R2 → generate key (optional)
 
-const PRODUCTS = [
-  { id: "nusa-kelontong", name: "Kelontong" },
-  { id: "nusa-fnb", name: "F&B" },
-  { id: "nusa-laundry", name: "Laundry" },
-  { id: "nusa-bengkel", name: "Bengkel" },
-  { id: "nusa-salon", name: "Salon" },
-  { id: "nusa-apotek", name: "Apotek" },
-  { id: "nusa-fotocopy", name: "Fotocopy" },
-  { id: "nusa-servis", name: "Servis" },
-];
-
 function SelfServiceRestore() {
   const [email, setEmail] = useState("");
   const [product, setProduct] = useState("nusa-kelontong");
@@ -361,7 +360,7 @@ function SelfServiceRestore() {
     // Parse locally
     try {
       const buf = new Uint8Array(await f.arrayBuffer());
-      const base64 = btoa(String.fromCharCode(...buf));
+      const base64 = uint8ToBase64(buf);
       const res = await parseNus1(base64, email || undefined, product);
       setParseResult(res);
     } catch (err: any) {
@@ -376,7 +375,7 @@ function SelfServiceRestore() {
     setSuccess("");
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
-      const base64 = btoa(String.fromCharCode(...buf));
+      const base64 = uint8ToBase64(buf);
       const res = await restoreBackup(base64, email, product, generateKey, mode);
       setSuccess(res.message ?? "Restore berhasil!");
     } catch (err: any) {

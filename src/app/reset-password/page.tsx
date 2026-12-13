@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-// v2.2.57+130 (Milestone D): reset password pindah ke worker Cloudflare.
-// Alur: app minta reset → worker generate token, email link
-// https://nusa-online.vercel.app/reset-password?token=... → di sini user
-// masukkan password baru → POST /api/auth/reset_confirm {token, newPassword}.
-
-const WORKER_URL =
-  process.env.NEXT_PUBLIC_API_BASE ?? "https://nusa-cloud.halugoods-indonesia.workers.dev";
+import { WORKER_URL } from "@/lib/api-client";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -74,7 +67,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-surface rounded-xl shadow-card border border-subtle p-8">
+      <div className="w-full max-w-md bg-surface rounded-xl shadow-card border border-border-subtle p-8">
         <div className="text-center mb-8">
           <div className="w-14 h-14 rounded-full bg-primary-soft flex items-center justify-center mx-auto mb-4">
             <svg className="w-7 h-7 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -112,7 +105,7 @@ export default function ResetPasswordPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-subtle bg-surface text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+                className="w-full px-3 py-2.5 rounded-lg border border-border-subtle bg-surface text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
                 placeholder="Minimal 6 karakter"
               />
             </div>
@@ -124,12 +117,12 @@ export default function ResetPasswordPage() {
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-subtle bg-surface text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+                className="w-full px-3 py-2.5 rounded-lg border border-border-subtle bg-surface text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
                 placeholder="Masukkan kembali password"
               />
             </div>
             {error && (
-              <div className="text-danger text-sm bg-danger-soft rounded-lg px-3 py-2">
+              <div className="text-red-700 text-sm bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {error}
               </div>
             )}

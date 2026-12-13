@@ -324,7 +324,7 @@ export default function LandingPage() {
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-medium">NUSA v2.2.57 Engine</span>
             <span className="text-slate-500 hidden sm:inline">|</span>
-            <span className="text-slate-400 hidden sm:inline">Delta Sync SQLite &lt;1 Detik + R2 Offline Resilience</span>
+            <span className="text-slate-400 hidden sm:inline">Delta Sync Database Lokal &lt;1 Detik + R2 Offline Resilience</span>
           </div>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=Halo%20NUSA,%20saya%20butuh%20bantuan%20support`}
@@ -441,7 +441,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 mb-5">
-                  {apps.slice(0, 6).map((app) => (
+                  {apps.map((app) => (
                     <button
                       key={app.id}
                       onClick={() => setActiveVariant(app)}
@@ -638,10 +638,10 @@ export default function LandingPage() {
                           </div>
                           <div className="text-xs font-bold text-white">Delta Sync Realtime Active</div>
                           <p className="text-[11px] text-slate-400 leading-relaxed px-2">
-                            Setiap baris transaksi otomatis tersimpan di SQLite lokal dan di-backup ke Cloudflare R2 dalam milidetik.
+                            Setiap baris transaksi otomatis tersimpan di Database Lokal lokal dan di-backup ke Cloudflare R2 dalam milidetik.
                           </p>
                           <div className="inline-block text-[10px] bg-slate-800 text-orange-400 font-mono px-2.5 py-1 rounded-full">
-                            status: healthy (0 pending outbox)
+                            status: healthy (Semua transaksi tersimpan aman)
                           </div>
                         </div>
                       )}
@@ -680,7 +680,7 @@ export default function LandingPage() {
               Dibangun untuk Kecepatan & Ketahanan Maksimal
             </h2>
             <p className="text-slate-600 text-sm sm:text-base">
-              Dirancang dari fondasi offline-first SQLite lokal agar kasir tidak pernah macet saat antrian panjang.
+              Dirancang dari fondasi offline-first Database Lokal lokal agar kasir tidak pernah macet saat antrian panjang.
             </p>
           </div>
 
@@ -693,16 +693,16 @@ export default function LandingPage() {
                   ⚡
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 mb-2">
-                  Delta Sync SQLite: Sinkronisasi Transaksi &lt; 1 Detik
+                  Delta Sync Database Lokal: Sinkronisasi Transaksi &lt; 1 Detik
                 </h3>
                 <p className="text-slate-600 text-sm leading-relaxed mb-6">
-                  NUSA tidak mengunggah ulang seluruh database tiap kali ada transaksi. Hanya 1 baris delta (kurang dari 3KB) yang dikirim lewat SQLite trigger outbox ke Cloudflare Workers & R2. Sangat hemat kuota dan super cepat.
+                  NUSA tidak mengunggah ulang seluruh database tiap kali ada transaksi. Hanya 1 baris delta (kurang dari 3KB) yang dikirim lewat sinkronisasi otomatis ke cloud dan cadangan aman. Sangat hemat kuota dan super cepat.
                 </p>
               </div>
 
               <div className="p-4 bg-slate-900 text-white rounded-2xl font-mono text-xs overflow-x-auto">
                 <div className="text-slate-400 mb-1">// Alur Delta Sync NUSA v2.2.57</div>
-                <div className="text-emerald-400">Kasir Input Trx &rarr; Local SQLite Commit (0ms) &rarr; Outbox Trigger &rarr; WS Sync Cloud (&lt;1s)</div>
+                <div className="text-emerald-400">Kasir Input Trx &rarr; Local Database Lokal Commit (0ms) &rarr; Outbox Trigger &rarr; WS Sync Cloud (&lt;1s)</div>
               </div>
             </div>
 
@@ -881,7 +881,7 @@ export default function LandingPage() {
                 }`}
               >
                 Lifetime (Hemat)
-                <span className="bg-orange-500 text-white text-[9px] px-1.5 py-0.2 rounded font-extrabold">BEST</span>
+                <span className="bg-orange-500 text-white text-[9px] px-1.5 py-0.5 rounded font-extrabold">BEST</span>
               </button>
             </div>
           </div>
@@ -946,7 +946,7 @@ export default function LandingPage() {
                     href={waBuyUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="block w-full text-center py-3.5 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-lg shadow-orange-600/20 active:scale-98 transition-all"
+                    className="block w-full text-center py-3.5 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-lg shadow-orange-600/20 active:scale-[0.98] transition-all"
                   >
                     Beli Lisensi Sekarang &rarr;
                   </a>
@@ -1062,7 +1062,7 @@ export default function LandingPage() {
               },
               {
                 q: "Bagaimana jika internet di toko mati saat transaksi kasir?",
-                a: "NUSA dibangun dengan arsitektur Offline-First menggunakan database SQLite lokal. Seluruh transaksi kasir, potong stok, dan cetak struk tetap berfungsi 100% normal tanpa koneksi internet. Begitu koneksi aktif kembali (di NUSA Pro), data otomatis tersinkron ke cloud.",
+                a: "NUSA dibangun dengan arsitektur Offline-First menggunakan database Database Lokal lokal. Seluruh transaksi kasir, potong stok, dan cetak struk tetap berfungsi 100% normal tanpa koneksi internet. Begitu koneksi aktif kembali (di NUSA Pro), data otomatis tersinkron ke cloud.",
               },
               {
                 q: "Apakah satu lisensi bisa dipakai untuk lebih dari satu varian?",
@@ -1070,7 +1070,7 @@ export default function LandingPage() {
               },
               {
                 q: "Bagaimana cara melakukan backup data jika ganti HP?",
-                a: "Di NUSA Pro, data otomatis tersimpan di cloud R2 sehingga cukup login Google di HP baru dan data langsung kembali. Di NUSA Lite, terdapat menu Export Backup database yang dapat dipindahkan ke HP baru dengan mudah.",
+                a: "Di NUSA Pro, data otomatis tersimpan di penyimpanan cloud sehingga cukup login Google di HP baru dan data langsung kembali. Di NUSA Lite, terdapat menu Export Backup database yang dapat dipindahkan ke HP baru dengan mudah.",
               },
             ].map((faq, i) => (
               <div

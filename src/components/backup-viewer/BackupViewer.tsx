@@ -505,13 +505,19 @@ export default function BackupViewer({ initialUid = "" }: BackupViewerProps) {
           }}
         >
           <img
-            src={`data:image/jpeg;base64,${previewImage}`}
+            src={
+              previewImage.startsWith("http") || previewImage.startsWith("data:")
+                ? previewImage
+                : `data:image/jpeg;base64,${previewImage}`
+            }
             alt="Preview"
             className="max-w-[240px] max-h-[240px] object-contain rounded"
             onError={(e) => {
-              // Try PNG if JPEG fails
-              (e.target as HTMLImageElement).src =
-                `data:image/png;base64,${previewImage}`;
+              const img = e.currentTarget;
+              img.onerror = null;
+              if (!previewImage.startsWith("http") && !previewImage.startsWith("data:")) {
+                img.src = `data:image/png;base64,${previewImage}`;
+              }
             }}
           />
           <p className="text-[10px] text-gray-400 text-center mt-1">
@@ -542,11 +548,19 @@ function ImageCell({
       onMouseLeave={onLeave}
     >
       <img
-        src={`data:image/jpeg;base64,${value}`}
+        src={
+          value.startsWith("http") || value.startsWith("data:")
+            ? value
+            : `data:image/jpeg;base64,${value}`
+        }
+        alt="Thumb"
         className="w-8 h-8 object-cover rounded border border-gray-200"
         onError={(e) => {
-          (e.target as HTMLImageElement).src =
-            `data:image/png;base64,${value}`;
+          const img = e.currentTarget;
+          img.onerror = null;
+          if (!value.startsWith("http") && !value.startsWith("data:")) {
+            img.src = `data:image/png;base64,${value}`;
+          }
         }}
       />
       <span className="text-blue-500 text-[10px]">hover</span>

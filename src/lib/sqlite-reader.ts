@@ -45,10 +45,15 @@ export function getTableNames(db: SQLiteDatabase): string[] {
   return names;
 }
 
-/** Query all rows from a table as array of objects */
+/** Query all rows from a table as array of objects (safe even without id column) */
 export function queryTable(db: SQLiteDatabase, table: string): Record<string, any>[] {
-  // Quote table name to handle edge cases
-  const stmt = db.prepare(`SELECT * FROM "${table}" ORDER BY id DESC`);
+  const safeTable = table.replace(/"/g, '""');
+  let stmt;
+  try {
+    stmt = db.prepare(`SELECT * FROM "${safeTable}" ORDER BY rowid DESC`);
+  } catch {
+    stmt = db.prepare(`SELECT * FROM "${safeTable}"`);
+  }
   const rows: Record<string, any>[] = [];
   while (stmt.step()) {
     rows.push(stmt.getAsObject() as Record<string, any>);
