@@ -36,8 +36,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Operasional & Data",
     items: [
-      { id: "diagnostic", label: "Diagnostic & Repair", href: "/dashboard?tab=diagnostic" },
-      { id: "backup", label: "Backup & Recovery", href: "/dashboard?tab=backup" },
+      { id: "diagnostic", label: "Diagnostik & Perbaikan", href: "/dashboard?tab=diagnostic" },
+      { id: "backup", label: "Backup & Pemulihan", href: "/dashboard?tab=backup" },
+      { id: "wa-gateway", label: "WA Gateway 24/7", href: "/dashboard?tab=wa-gateway" },
       { id: "sheets", label: "Google Sheets", href: "/dashboard?tab=sheets" },
     ],
   },

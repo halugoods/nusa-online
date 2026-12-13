@@ -19,17 +19,17 @@ interface UserRow {
 }
 
 function formatRelative(iso: string): string {
-  if (!iso) return "Never";
+  if (!iso) return "Belum pernah";
   const d = new Date(iso);
   const now = new Date();
   const diff = now.getTime() - d.getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return "Baru saja";
+  if (mins < 60) return `${mins} mnt lalu`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs} jam lalu`;
   const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return `${days} hari lalu`;
 }
 
 export default function DiagnosticTab() {
@@ -40,6 +40,7 @@ export default function DiagnosticTab() {
   const [detail, setDetail] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     loadUsers();
@@ -87,6 +88,7 @@ export default function DiagnosticTab() {
 
   const runAction = async (action: string, uid: string) => {
     setActionLoading(action);
+    setNotice(null);
     try {
       switch (action) {
         case "forceBackup": await forceBackup(uid); break;
@@ -94,48 +96,70 @@ export default function DiagnosticTab() {
         case "repairData": await repairData(uid); break;
         case "resyncImages": await resyncImages(uid); break;
       }
-      alert(`${action} triggered for ${uid}`);
-    } catch (e) {
-      alert(`Failed: ${e}`);
+      setNotice({ type: "ok", text: `Perintah ${action} berhasil dikirim untuk akun ${uid.slice(0, 14)}…` });
+    } catch (e: any) {
+      setNotice({ type: "err", text: `Gagal menjalankan ${action}: ${e?.message ?? e}` });
     }
     setActionLoading(null);
   };
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-bold text-gray-900">Diagnostic & Repair</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-extrabold text-gray-900">Diagnostik &amp; Perbaikan Jarak Jauh</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Pantau kesehatan sinkronisasi, cadangan cloud, dan kirim perintah perbaikan dari belakang.
+          </p>
+        </div>
+        <button
+          onClick={loadUsers}
+          className="px-3.5 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Muat Ulang
+        </button>
+      </div>
+
+      {notice && (
+        <div
+          className={`px-4 py-3 rounded-2xl text-xs font-medium border ${
+            notice.type === "ok"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : "bg-red-50 text-red-800 border-red-200"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-lg border">
-          <p className="text-xs text-gray-500">Total Users</p>
-          <p className="text-2xl font-bold">{users.length}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 bg-white rounded-2xl border border-gray-200">
+          <p className="text-xs text-gray-500">Total Akun</p>
+          <p className="text-2xl font-extrabold text-gray-900 mt-0.5">{users.length}</p>
         </div>
-        <div className="p-4 bg-white rounded-lg border">
-          <p className="text-xs text-gray-500">Active Licenses</p>
-          <p className="text-2xl font-bold text-green-600">{users.filter(u => u.licenseActive).length}</p>
+        <div className="p-4 bg-white rounded-2xl border border-gray-200">
+          <p className="text-xs text-gray-500">Lisensi Aktif</p>
+          <p className="text-2xl font-extrabold text-emerald-600 mt-0.5">{users.filter(u => u.licenseActive).length}</p>
         </div>
-        <div className="p-4 bg-white rounded-lg border">
-          <p className="text-xs text-gray-500">Stale Backup</p>
-          <p className="text-2xl font-bold text-yellow-600">{users.filter(u => !u.lastBackupAt || formatRelative(u.lastBackupAt).includes("d")).length}</p>
+        <div className="p-4 bg-white rounded-2xl border border-gray-200">
+          <p className="text-xs text-gray-500">Cadangan Lama</p>
+          <p className="text-2xl font-extrabold text-amber-600 mt-0.5">{users.filter(u => !u.lastBackupAt || formatRelative(u.lastBackupAt).includes("hari")).length}</p>
         </div>
-        <div className="p-4 bg-white rounded-lg border">
-          <p className="text-xs text-gray-500">With Issues</p>
-          <p className="text-2xl font-bold text-red-600">{users.filter(u => u.issues?.length > 0).length}</p>
+        <div className="p-4 bg-white rounded-2xl border border-gray-200">
+          <p className="text-xs text-gray-500">Perlu Dicek</p>
+          <p className="text-2xl font-extrabold text-red-600 mt-0.5">{users.filter(u => u.issues?.length > 0).length}</p>
         </div>
       </div>
 
       {/* Search */}
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Filter by email, UID, or store name..."
-          className="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm"
+          placeholder="Cari email, UID Google, atau nama toko..."
+          className="flex-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm"
         />
-        <button onClick={loadUsers} className="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
-          Refresh
-        </button>
       </div>
 
       {/* User table */}

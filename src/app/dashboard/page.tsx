@@ -39,6 +39,8 @@ import SpreadsheetsTab from "./_components/SpreadsheetsTab";
 import BackupRecoveryTab from "./_components/BackupRecoveryTab";
 import DiagnosticTab from "./_components/DiagnosticTab";
 import SupportCenterTab from "./_components/SupportCenterTab";
+import WaGatewayTab from "./_components/WaGatewayTab";
+import type { VariantLiveRelease } from "@/app/api/releases/route";
 
 // ─── Types ────────────────────────────────────────────────────────────
 
@@ -49,6 +51,7 @@ type View =
   | "tutorials"
   | "ai"
   | "ai-billing"
+  | "wa-gateway"
   | "sheets"
   | "sounds"
   | "backup"
@@ -154,7 +157,7 @@ function buildBuyerMessage(opts: {
     `🔑 Key Aktivasi: ${opts.key}`,
     "",
     "📲 Cara Aktivasi:",
-    `1. Download & install aplikasi ${appName} (link sudah dikirim otomatis oleh Shopee).`,
+    `1. Download & install aplikasi ${appName} di https://nusa-online.vercel.app/play?product=${opts.productId}`,
     '2. Buka aplikasi → pilih "Masuk dengan Google".',
     '3. Pilih "Sudah punya lisensi key" → masukkan key di atas.',
     "4. Ikuti setup nama toko & selesai! 🎉",
@@ -189,8 +192,9 @@ function DashboardInner() {
   const view: View =
     tabParam === "licenses" || tabParam === "generate" ||
     tabParam === "tutorials" || tabParam === "sounds" ||
-    tabParam === "ai" || tabParam === "ai-billing" || tabParam === "sheets" ||
-    tabParam === "backup" || tabParam === "diagnostic" || tabParam === "support"
+    tabParam === "ai" || tabParam === "ai-billing" || tabParam === "wa-gateway" ||
+    tabParam === "sheets" || tabParam === "backup" ||
+    tabParam === "diagnostic" || tabParam === "support"
       ? tabParam
       : "overview";
 
@@ -202,6 +206,7 @@ function DashboardInner() {
       {view === "tutorials" && <TutorialsTab />}
       {view === "ai-billing" && <AiBillingTab />}
       {view === "ai" && <AiTab />}
+      {view === "wa-gateway" && <WaGatewayTab />}
       {view === "sheets" && <SpreadsheetsTab />}
       {view === "sounds" && <NotifikasiTab />}
       {view === "backup" && <BackupRecoveryTab />}
@@ -215,18 +220,28 @@ function DashboardInner() {
 
 function OverviewTab() {
   const [stats, setStats] = useState<LicenseStats | null>(null);
+  const [releases, setReleases] = useState<VariantLiveRelease[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getStats()
-      .then(setStats)
+    Promise.all([
+      getStats(),
+      fetch("/api/releases")
+        .then((r) => r.json())
+        .then((d) => (Array.isArray(d.releases) ? (d.releases as VariantLiveRelease[]) : []))
+        .catch(() => [] as VariantLiveRelease[]),
+    ])
+      .then(([s, rels]) => {
+        setStats(s);
+        setReleases(rels);
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
-    return <div className="text-center py-12 text-gray-400 text-sm">Memuat...</div>;
+    return <div className="text-center py-12 text-gray-400 text-sm">Memuat ringkasan...</div>;
   }
 
   if (error) {
@@ -237,25 +252,65 @@ function OverviewTab() {
 
   const cards = [
     { label: "Total Lisensi", value: stats.total, color: "bg-blue-50 text-blue-700" },
-    { label: "Generated (Belum Aktif)", value: stats.Generated ?? 0, color: "bg-amber-50 text-amber-700" },
+    { label: "Belum Aktif", value: stats.Generated ?? 0, color: "bg-amber-50 text-amber-700" },
     { label: "Trial", value: stats.Trial ?? 0, color: "bg-yellow-50 text-yellow-700" },
-    { label: "Aktif", value: stats.Active ?? 0, color: "bg-green-50 text-green-700" },
-    { label: "Cancelled", value: stats.Cancelled ?? 0, color: "bg-red-50 text-red-700" },
-    { label: "Expired", value: stats.Expired ?? 0, color: "bg-gray-50 text-gray-600" },
+    { label: "Aktif", value: stats.Active ?? 0, color: "bg-emerald-50 text-emerald-700" },
+    { label: "Dibatalkan", value: stats.Cancelled ?? 0, color: "bg-red-50 text-red-700" },
+    { label: "Kedaluwarsa", value: stats.Expired ?? 0, color: "bg-gray-100 text-gray-600" },
     { label: "Total Aktivasi", value: stats.total_activations ?? 0, color: "bg-purple-50 text-purple-700" },
   ];
 
   return (
-    <div>
-      <h2 className="text-lg font-bold text-gray-900 mb-4">Overview Lisensi</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {cards.map((c) => (
-          <div key={c.label} className={`rounded-xl p-4 ${c.color}`}>
-            <p className="text-2xl font-bold">{c.value}</p>
-            <p className="text-xs mt-1 opacity-80">{c.label}</p>
-          </div>
-        ))}
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-gray-900 mb-4">Ringkasan Lisensi</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {cards.map((c) => (
+            <div key={c.label} className={`rounded-2xl p-4 ${c.color}`}>
+              <p className="text-2xl font-extrabold">{c.value}</p>
+              <p className="text-xs font-semibold mt-1 opacity-80">{c.label}</p>
+            </div>
+          ))}
+        </div>
       </div>
+
+      {/* Status Live Rilis GitHub 8 Varian */}
+      {releases.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">
+                Status Rilis APK (Auto-Sync GitHub)
+              </h3>
+              <p className="text-xs text-gray-500">
+                Otomatis terhubung ke Portal Unduhan <code className="font-mono">/play</code>
+              </p>
+            </div>
+            <a
+              href="/play"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-700"
+            >
+              Buka Portal APK
+            </a>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {releases.map((r) => (
+              <div
+                key={r.id}
+                className="p-3 rounded-xl border border-gray-100 bg-gray-50 flex flex-col justify-between"
+              >
+                <p className="text-xs font-bold text-gray-900 capitalize">{r.slug}</p>
+                <p className="text-xs font-mono font-bold text-emerald-700 mt-1">{r.tag}</p>
+                <p className="text-[10px] text-gray-500 mt-1">
+                  Pro: {r.proApk?.sizeLabel ?? "—"} · Lite: {r.liteApk?.sizeLabel ?? "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

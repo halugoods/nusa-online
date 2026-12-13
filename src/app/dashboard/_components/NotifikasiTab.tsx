@@ -123,12 +123,10 @@ export default function NotifikasiTab() {
   return (
     <div>
       <div className="mb-4">
-        <h2 className="text-lg font-bold text-gray-900">Suara Notifikasi</h2>
+        <h2 className="text-lg font-extrabold text-gray-900">Suara Notifikasi POS</h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Ganti suara notifikasi aplikasi Kasir dengan file audiomu sendiri (.wav / .mp3 / .ogg, maks 2 MB).
-          Tekan <strong>Putar</strong> untuk mendengar suara bawaan & preview file yang baru dipilih
-          sebelum disimpan. Perangkat yang teraktivasi akan otomatis memakai suara baru
-          saat aplikasi dibuka ulang.
+          Ganti suara notifikasi aplikasi Kasir dengan file audio sendiri (.wav / .mp3 / .ogg, maks 2 MB).
+          File yang dipilih langsung diunggah ke cloud &amp; otomatis dipakai semua perangkat saat aplikasi dibuka ulang.
         </p>
         {manifest && manifest.version > 0 && (
           <p className="text-[11px] text-gray-400 mt-1">Versi konfigurasi: v{manifest.version}</p>
