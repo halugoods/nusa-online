@@ -121,7 +121,7 @@ export default function StudioTemplatesManager() {
     try {
       await adminFetch("/api/ai-media/bulk_action_templates", {
         method: "POST",
-        body: JSON.stringify({ ids, action, ...(extra || {}) }),
+        body: JSON.stringify({ ids, op: action, ...(extra || {}) }),
       });
       setSelectedIds((prev) => {
         const next = new Set(prev);
