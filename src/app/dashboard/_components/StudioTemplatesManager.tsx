@@ -119,10 +119,33 @@ export default function StudioTemplatesManager() {
     setBusyId(ids.length === 1 ? ids[0] : "bulk");
     setNotice(null);
     try {
-      await adminFetch("/api/ai-media/bulk_action_templates", {
-        method: "POST",
-        body: JSON.stringify({ ids, op: action, ...(extra || {}) }),
-      });
+      if (action === "delete") {
+        await Promise.all(
+          ids.map((id) =>
+            adminFetch("/api/ai-media/delete_template", {
+              method: "POST",
+              body: JSON.stringify({ id }),
+            })
+          )
+        );
+      } else {
+        const patch: Record<string, unknown> =
+          action === "approve"
+            ? { status: "approved", is_active: true }
+            : action === "reject"
+              ? { status: "rejected", is_active: false }
+              : action === "pending"
+                ? { status: "pending_review", is_active: true }
+                : { ...(extra || {}) };
+        await Promise.all(
+          ids.map((id) =>
+            adminFetch("/api/ai-media/save_template", {
+              method: "POST",
+              body: JSON.stringify({ id, ...patch }),
+            })
+          )
+        );
+      }
       setSelectedIds((prev) => {
         const next = new Set(prev);
         ids.forEach((id) => next.delete(id));
