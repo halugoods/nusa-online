@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { adminFetch } from "@/lib/api-client";
+import StudioTemplatesManager from "./StudioTemplatesManager";
 
 interface StudioPack {
   id: string;
   name: string;
   description: string;
   price_idr: number;
+  credits?: number;
   photo_credits: number;
   video_credits: number;
   badge?: string;
@@ -16,6 +18,9 @@ interface StudioPack {
 
 interface StudioPricing {
   enabled: boolean;
+  photo_credit_cost: number;
+  video_credit_per_sec_short: number;
+  video_credit_per_sec_extra: number;
   photo_unit_price_idr: number;
   video_8s_price_idr: number;
   video_15s_price_idr: number;
@@ -39,6 +44,7 @@ interface MediaJob {
 }
 
 export default function StudioMediaTab() {
+  const [subTab, setSubTab] = useState<"templates" | "pricing" | "queue">("templates");
   const [pricing, setPricing] = useState<StudioPricing | null>(null);
   const [jobs, setJobs] = useState<MediaJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,10 +100,11 @@ export default function StudioMediaTab() {
         ...pricing.packs,
         {
           id: `pack_${Date.now()}`,
-          name: "Paket Baru",
-          description: "Kredit foto & video studio AI",
-          price_idr: 25000,
-          photo_credits: 50,
+          name: "Paket Kredit Baru",
+          description: "Kredit Studio Foto & Video AI",
+          price_idr: 39000,
+          credits: 1000,
+          photo_credits: 1000,
           video_credits: 0,
           badge: "Baru",
           is_active: true,
@@ -146,7 +153,7 @@ export default function StudioMediaTab() {
             job_id: jobId,
             media_base64: b64,
             mime_type: file.type || "image/jpeg",
-            engine_used: "google_flow_studio",
+            engine_used: "nusa_studio",
           }),
         });
         setNotice({ type: "ok", text: `Hasil job ${jobId} berhasil diunggah & dikirim realtime ke chat HP user!` });
@@ -179,20 +186,45 @@ export default function StudioMediaTab() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Studio Foto &amp; Video AI (Harga, Paket &amp; Antrean)</h2>
+          <h2 className="text-xl font-bold text-gray-900">Studio Foto &amp; Video AI</h2>
           <p className="text-sm text-gray-500">
-            Atur harga satuan per 1 gambar / video (8d &amp; 15d), paket kredit QRIS, serta pantau antrean job dari Antigravity Studio Queue (`Google Flow` / `image-generator`).
+            Kelola kurasi <strong>Template Visual (Umum &amp; 8 Varian)</strong>, tarif kredit QRIS, dan antrean render Studio NUSA.
           </p>
         </div>
-        <button
-          onClick={load}
-          className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium hover:bg-gray-50"
-        >
-          Refresh Antrean
-        </button>
+        <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setSubTab("templates")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              subTab === "templates" ? "bg-white text-slate-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            Template Studio
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab("pricing")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              subTab === "pricing" ? "bg-white text-slate-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            Harga &amp; Kredit
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab("queue")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              subTab === "queue" ? "bg-white text-slate-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            Antrean ({jobs.length})
+          </button>
+        </div>
       </div>
 
-      {notice && (
+      {subTab === "templates" && <StudioTemplatesManager />}
+
+      {subTab !== "templates" && notice && (
         <div
           className={`p-3 rounded-xl text-sm font-medium border ${
             notice.type === "ok"
@@ -205,6 +237,8 @@ export default function StudioMediaTab() {
       )}
 
       {/* Unit Pricing Card */}
+      {subTab === "pricing" && (
+      <div className="space-y-6">
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Harga Satuan &amp; Nilai Kredit</h3>
@@ -220,29 +254,29 @@ export default function StudioMediaTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Harga Acuan / 1 Gambar (Rp)</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Tarif 1 Foto Studio (Kredit)</label>
             <input
               type="number"
-              value={pricing.photo_unit_price_idr}
-              onChange={(e) => setPricing({ ...pricing, photo_unit_price_idr: Number(e.target.value) })}
+              value={pricing.photo_credit_cost ?? 25}
+              onChange={(e) => setPricing({ ...pricing, photo_credit_cost: Number(e.target.value) })}
               className="w-full px-3 py-2 text-sm rounded-xl border border-gray-300"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Harga Acuan / 1 Video 8 Detik (Rp)</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Video 3–10d (Kredit / Detik)</label>
             <input
               type="number"
-              value={pricing.video_8s_price_idr}
-              onChange={(e) => setPricing({ ...pricing, video_8s_price_idr: Number(e.target.value) })}
+              value={pricing.video_credit_per_sec_short ?? 45}
+              onChange={(e) => setPricing({ ...pricing, video_credit_per_sec_short: Number(e.target.value) })}
               className="w-full px-3 py-2 text-sm rounded-xl border border-gray-300"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Harga Acuan / 1 Video 15 Detik (Rp)</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Video 11–15d (+Kredit / Detik &gt;10d)</label>
             <input
               type="number"
-              value={pricing.video_15s_price_idr}
-              onChange={(e) => setPricing({ ...pricing, video_15s_price_idr: Number(e.target.value) })}
+              value={pricing.video_credit_per_sec_extra ?? 90}
+              onChange={(e) => setPricing({ ...pricing, video_credit_per_sec_extra: Number(e.target.value) })}
               className="w-full px-3 py-2 text-sm rounded-xl border border-gray-300"
             />
           </div>
@@ -283,20 +317,22 @@ export default function StudioMediaTab() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-gray-500 mb-0.5">Kredit Foto</label>
+                  <label className="block text-[11px] text-gray-500 mb-0.5">Jumlah Kredit</label>
                   <input
                     type="number"
-                    value={pack.photo_credits}
-                    onChange={(e) => updatePack(idx, { photo_credits: Number(e.target.value) })}
+                    value={pack.credits ?? pack.photo_credits}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      updatePack(idx, { credits: v, photo_credits: v });
+                    }}
                     className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-gray-500 mb-0.5">Kredit Video</label>
+                  <label className="block text-[11px] text-gray-500 mb-0.5">Badge</label>
                   <input
-                    type="number"
-                    value={pack.video_credits}
-                    onChange={(e) => updatePack(idx, { video_credits: Number(e.target.value) })}
+                    value={pack.badge ?? ""}
+                    onChange={(e) => updatePack(idx, { badge: e.target.value })}
                     className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-gray-300"
                   />
                 </div>
@@ -369,10 +405,22 @@ export default function StudioMediaTab() {
           Kirim Kredit
         </button>
       </div>
+      </div>
+      )}
 
       {/* Live Job Queue */}
+      {subTab === "queue" && (
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-        <h3 className="text-sm font-bold text-gray-900">Antrean Job Studio Foto &amp; Video ({jobs.length})</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-gray-900">Antrean Job Studio Foto &amp; Video ({jobs.length})</h3>
+          <button
+            type="button"
+            onClick={load}
+            className="px-3 py-1 rounded-lg border border-gray-300 text-xs font-semibold hover:bg-gray-50"
+          >
+            Refresh
+          </button>
+        </div>
         {jobs.length === 0 ? (
           <p className="text-xs text-gray-500">Belum ada permintaan render foto/video dari user.</p>
         ) : (
@@ -439,6 +487,7 @@ export default function StudioMediaTab() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
