@@ -51,7 +51,23 @@ export default function StudioTemplatesManager() {
   const [statusFilter, setStatusFilter] = useState<string>("all"); // all | pending_review | approved | rejected
   const [typeFilter, setTypeFilter] = useState<string>("all"); // all | photo | video
   const [search, setSearch] = useState("");
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem("nusa_tpl_selected_ids");
+        if (raw) return new Set(JSON.parse(raw));
+      } catch {}
+    }
+    return new Set();
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("nusa_tpl_selected_ids", JSON.stringify(Array.from(selectedIds)));
+      } catch {}
+    }
+  }, [selectedIds]);
 
   // Lightbox & Edit/Create Modal
   const [lightboxItem, setLightboxItem] = useState<StudioTemplateItem | null>(null);
@@ -119,33 +135,11 @@ export default function StudioTemplatesManager() {
     setBusyId(ids.length === 1 ? ids[0] : "bulk");
     setNotice(null);
     try {
-      if (action === "delete") {
-        await Promise.all(
-          ids.map((id) =>
-            adminFetch("/api/ai-media/delete_template", {
-              method: "POST",
-              body: JSON.stringify({ id }),
-            })
-          )
-        );
-      } else {
-        const patch: Record<string, unknown> =
-          action === "approve"
-            ? { status: "approved", is_active: true }
-            : action === "reject"
-              ? { status: "rejected", is_active: false }
-              : action === "pending"
-                ? { status: "pending_review", is_active: true }
-                : { ...(extra || {}) };
-        await Promise.all(
-          ids.map((id) =>
-            adminFetch("/api/ai-media/save_template", {
-              method: "POST",
-              body: JSON.stringify({ id, ...patch }),
-            })
-          )
-        );
-      }
+      await adminFetch("/api/ai-media/bulk_action_templates", {
+        op: action,
+        ids,
+        ...(extra || {}),
+      });
       setSelectedIds((prev) => {
         const next = new Set(prev);
         ids.forEach((id) => next.delete(id));
@@ -182,10 +176,7 @@ export default function StudioTemplatesManager() {
     setSavingForm(true);
     setNotice(null);
     try {
-      await adminFetch("/api/ai-media/save_template", {
-        method: "POST",
-        body: JSON.stringify(editing),
-      });
+      await adminFetch("/api/ai-media/save_template", editing as Record<string, unknown>);
       setEditing(null);
       await load();
       setNotice({ type: "ok", text: "Template Studio berhasil disimpan ke R2!" });
